@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:,"><title>Qwen3 8B Studio</title>
+    <script src="/tailwind.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 400: '#38bdf8', 500: '#0ea5e9', 600: '#0284c7' }
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="/lucide.js"></script>
+    <script src="/marked.js"></script>
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/highlight.js"></script>
+
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+
+        .prose pre {
+            margin: 0 !important;
+            padding: 0.95rem 1rem !important;
+            background-color: #0b1120 !important;
+            border-radius: 0 0 0.75rem 0.75rem !important;
+            overflow-x: auto;
+        }
+        .prose code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.85rem;
+        }
+        .prose :not(pre) > code {
+            background: rgba(148, 163, 184, 0.16);
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.375rem;
+            font-size: 0.83em;
+        }
+        .prose p { margin-bottom: 0.75rem; line-height: 1.68; }
+        .prose p:last-child { margin-bottom: 0; }
+        .prose ul, .prose ol { margin-left: 1.25rem; margin-bottom: 0.75rem; list-style-position: outside; }
+        .prose ul { list-style-type: disc; }
+        .prose ol { list-style-type: decimal; }
+        .prose h1, .prose h2, .prose h3 { font-weight: 700; margin-top: 1rem; margin-bottom: 0.5rem; }
+        .prose h1 { font-size: 1.25rem; }
+        .prose h2 { font-size: 1.12rem; }
+        .prose h3 { font-size: 1rem; }
+        .prose blockquote {
+            border-left: 3px solid #0ea5e9;
+            padding-left: 0.9rem;
+            margin: 0.75rem 0;
+            opacity: 0.9;
+        }
+        .prose table { width: 100%; border-collapse: collapse; margin: 0.9rem 0; font-size: 0.85rem; }
+        .prose th, .prose td { border: 1px solid rgba(148, 163, 184, 0.25); padding: 0.45rem 0.7rem; text-align: left; }
+        .prose th { background-color: rgba(148, 163, 184, 0.1); font-weight: 600; }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        .cursor-blink {
+            display: inline-block;
+            width: 7px;
+            height: 15px;
+            background: #38bdf8;
+            margin-left: 3px;
+            vertical-align: middle;
+            border-radius: 2px;
+            animation: blink 1s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#070b14] dark:text-slate-100 h-full flex flex-col font-sans antialiased overflow-hidden selection:bg-sky-500 selection:text-white">
+
+    <div class="flex h-full w-full overflow-hidden relative">
+
+        <!-- Mobil Backdrop -->
+        <div id="sidebarBackdrop" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-20 hidden md:hidden"></div>
+
+        <!-- ================= SOL KENAR ÇUBUĞU ================= -->
+        <aside id="sidebar" class="fixed md:static inset-y-0 left-0 w-72 bg-white dark:bg-[#0c1220] border-r border-slate-200 dark:border-slate-800/90 flex flex-col transition-transform duration-200 ease-out -translate-x-full md:translate-x-0 z-30 shrink-0">
+
+            <div class="p-4 border-b border-slate-200 dark:border-slate-800/90 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 via-cyan-500 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-sky-500/20">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-sm font-bold tracking-tight flex items-center gap-1.5">
+                                Qwen3 Studio
+                                <span class="text-[10px] bg-sky-500/15 text-sky-600 dark:text-sky-400 font-semibold px-1.5 py-0.5 rounded-md border border-sky-500/25">8B</span>
+                            </h1>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Yerel Ollama Arayüzü</p>
+                        </div>
+                    </div>
+                    <button id="sidebarToggleClose" class="md:hidden text-slate-500 hover:text-slate-900 dark:hover:text-white p-1.5 rounded-lg">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <button id="btnNewChat" class="w-full flex items-center justify-center gap-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold py-2.5 px-4 rounded-xl shadow-md shadow-sky-600/20 transition active:scale-[0.98]">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Yeni Sohbet</span>
+                </button>
+
+                <div class="relative">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input id="chatSearchInput" type="text" placeholder="Sohbetlerde ara..." class="w-full bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-sky-500 placeholder-slate-400">
+                </div>
+            </div>
+
+            <!-- Sohbet Geçmişi -->
+            <div id="chatListContainer" class="flex-1 overflow-y-auto p-2.5 space-y-1"></div>
+
+            <!-- Alt Durum Paneli -->
+            <div class="p-3 border-t border-slate-200 dark:border-slate-800/90 bg-slate-50/70 dark:bg-[#090e1a] space-y-2">
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-xs">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+                        <span id="statusText" class="text-slate-600 dark:text-slate-300 font-medium truncate">Bağlanıyor...</span>
+                    </div>
+                    <button id="btnRetryConnection" title="Bağlantıyı Yenile" class="text-slate-400 hover:text-slate-900 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0">
+                        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <button id="btnStartOllama" class="hidden w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+                    <i data-lucide="power" class="w-3.5 h-3.5"></i>
+                    <span>Ollama'yı Başlat</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- ================= ANA SOHBET ALANI ================= -->
+        <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+
+            <!-- Üst Bar -->
+            <header class="h-14 border-b border-slate-200 dark:border-slate-800/90 bg-white/85 dark:bg-[#0c1220]/85 backdrop-blur-md px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-10">
+                <div class="flex items-center gap-2 min-w-0">
+                    <button id="sidebarToggleOpen" class="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 md:hidden">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+
+                    <!-- Model Seçici -->
+                    <div class="relative flex items-center">
+                        <i data-lucide="cpu" class="w-3.5 h-3.5 text-sky-500 absolute left-2.5 pointer-events-none"></i>
+                        <select id="modelSelector" class="bg-slate-100 dark:bg-slate-900 hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-semibold pl-8 pr-7 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/80 focus:border-sky-500 focus:outline-none appearance-none cursor-pointer max-w-[165px] sm:max-w-[220px] truncate">
+                            <option value="qwen3:8b">qwen3:8b</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2 pointer-events-none"></i>
+                    </div>
+
+                    <!-- Rol / Mod Seçici -->
+                    <div class="relative hidden sm:flex items-center">
+                        <i data-lucide="wand-2" class="w-3.5 h-3.5 text-indigo-500 absolute left-2.5 pointer-events-none"></i>
+                        <select id="personaSelector" class="bg-slate-100 dark:bg-slate-900 hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs pl-8 pr-7 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/80 focus:border-indigo-500 focus:outline-none appearance-none cursor-pointer">
+                            <option value="assistant">Genel Asistan</option>
+                            <option value="coder">Kodlama &amp; Teknik</option>
+                            <option value="analyst">Özet &amp; Analiz</option>
+                            <option value="translator">Çeviri &amp; Yazım</option>
+                            <option value="custom">Özel Sistem İstemi</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2 pointer-events-none"></i>
+                    </div>
+
+                    <!-- Düşünme Modu Anahtarı -->
+                    <button id="btnToggleThink" title="Qwen3 Akıl Yürütme (Thinking) Modu" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition">
+                        <i data-lucide="brain" class="w-3.5 h-3.5"></i>
+                        <span class="hidden lg:inline">Düşünme:</span>
+                        <span id="thinkStateLabel">Açık</span>
+                    </button>
+
+                    <!-- Sohbet / RAG Mod Seçici -->
+                    <div class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 p-0.5 text-xs">
+                        <button type="button" id="btnModeNormal" title="Normal Sohbet (RAG kullanılmaz)" class="px-2.5 py-1 rounded-md font-medium transition">Normal</button>
+                        <button type="button" id="btnModeRag" title="Belge modu (Yüklü PDF/TXT belgesinden yanıtlar)" class="flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition">
+                            <i data-lucide="file-search" class="w-3 h-3"></i>
+                            <span>Belge</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <!-- Ayarlar Butonu -->
+                    <button id="btnToggleSettings" title="Model Ayarları" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-slate-200/70 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-700 dark:text-slate-300 transition">
+                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                        <span class="hidden md:inline font-mono text-[11px]" id="headerTempBadge">T:0.6</span>
+                    </button>
+
+                    <!-- Dışa Aktar -->
+                    <button id="btnExportChat" title="Sohbeti Markdown (.md) Olarak İndir" class="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- Tema Değiştir -->
+                    <button id="btnToggleTheme" title="Karanlık / Aydınlık Tema" class="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                        <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                    </button>
+
+                    <!-- Sohbeti Temizle -->
+                    <button id="btnClearChat" title="Sohbeti Temizle" class="text-slate-500 hover:text-red-500 dark:text-slate-400 dark:hover:text-red-400 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Ayarlar Açılır Paneli -->
+            <div id="settingsPanel" class="hidden max-h-[48vh] overflow-y-auto border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0e1526] px-4 py-3 z-10 shadow-sm">
+                <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-4 items-start text-xs">
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <label class="font-semibold text-slate-700 dark:text-slate-300">Sıcaklık (Temperature)</label>
+                            <span id="tempValue" class="font-mono text-sky-600 dark:text-sky-400 font-semibold">0.6</span>
+                        </div>
+                        <input id="tempSlider" type="range" min="0.0" max="1.5" step="0.1" value="0.6" class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-sky-500">
+                        <p class="text-[11px] text-slate-500">Düşük (0.2): tutarlı/kod. Orta (0.6): dengeli. Yüksek (1.0+): yaratıcı.</p>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="font-semibold text-slate-700 dark:text-slate-300 block">Bağlam Penceresi (num_ctx)</label>
+                        <select id="ctxSelector" class="w-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-sky-500">
+                            <option value="4096" selected>4.096 token (Önerilen / 8 GB GPU)</option>
+                            <option value="8192">8.192 token (Orta)</option>
+                            <option value="16384">16.384 token (Uzun metin)</option>
+                            <option value="24576">24.576 token</option><option value="32768">32.768 token (Maksimum)</option>
+                        </select>
+                        <p class="text-[11px] text-slate-500">Modelin aynı anda hatırlayabileceği metin uzunluğu.</p>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="font-semibold text-slate-700 dark:text-slate-300 block">Özel Sistem İstemi (System Prompt)</label>
+                        <textarea id="customSystemPrompt" rows="2" placeholder="Özel talimat yazın (örn: Her zaman Türkçe ve kısa cevap ver)..." class="w-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-sky-500 resize-none"></textarea>
+                    </div>
+                </div>
+
+                <!-- RAG Belge İşleme Ayarları -->
+                <div class="max-w-4xl mx-auto mt-3 pt-3 border-t border-slate-200 dark:border-slate-800/90 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300">
+                            <i data-lucide="file-search" class="w-3.5 h-3.5 text-emerald-500"></i>
+                            <span>RAG Ayarları (PDF / TXT)</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-4">
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-700 dark:text-slate-300">
+                                <input id="ragCleanToggle" type="checkbox" checked class="rounded border-slate-300 dark:border-slate-700 text-sky-600 focus:ring-sky-500">
+                                <span>Belge Temizleme</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer" title="PDF başında Öz, Özet veya Abstract bulunursa Top-K içindeki bir yeri ona ayırır (K ≥ 2).">
+                                <input type="checkbox" id="anchor" checked>Makale özetini dahil et
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-700 dark:text-slate-300">
+                                <input id="ragDropRefsToggle" type="checkbox" class="rounded border-slate-300 dark:border-slate-700 text-sky-600 focus:ring-sky-500">
+                                <span>Kaynakça Kaldır</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-700 dark:text-slate-300">
+                                <input id="ragRerankToggle" type="checkbox" checked class="rounded border-slate-300 dark:border-slate-700 text-sky-600 focus:ring-sky-500">
+                                <span>Reranker (BGE · 12 aday, en az Top-K)</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+                                <span>Örtüşme</span>
+                                <input type="number" min="0" max="240" id="docOverlap" value="32" class="w-16 bg-slate-100 dark:bg-slate-900 border border-slate-500 rounded-md px-2 py-1">
+                                <span>Parça</span>
+                                <input id="ragChunkSizeInput" type="number" min="64" max="480" step="16" value="256" class="w-16 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 text-xs font-mono focus:outline-none focus:border-sky-500">
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+                                <span>Top-K:</span>
+                                <input id="ragTopKInput" type="number" min="1" max="20" step="1" value="8" class="w-14 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 text-xs font-mono focus:outline-none focus:border-sky-500">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="docBar" hidden style="padding:10px 18px;border-bottom:1px solid #64748b40;font-size:13px">
+                <div class="flex flex-wrap items-center gap-3 max-w-4xl mx-auto">
+                    <select id="docMode" aria-label="Belge yöntemi" class="bg-emerald-700 text-white rounded-lg px-3 py-2">
+                        <option value="rag">Optimized RAG</option>
+                        <option value="full">Full Context</option>
+                    </select>
+                    <label>Yanıt sınırı
+                        <select id="outputLimit" class="bg-slate-100 dark:bg-slate-900 rounded-md px-2 py-1">
+                            <option value="0">Otomatik</option><option>512</option><option>1024</option><option>2048</option><option>4096</option>
+                        </select>
+                    </label>
+                    <span id="docHint"></span>
+                    <button class="text-sky-500 font-medium ml-auto" onclick="document.getElementById('btnToggleSettings').click()">Ayarlar</button>
+                </div>
+            </div>
+            <!-- Mesaj Akışı -->
+            <div id="messagesContainer" class="flex-1 overflow-y-auto px-3 sm:px-6 md:px-10 py-6">
+                <div id="messagesInner" class="max-w-4xl mx-auto space-y-6">
+
+                    <!-- Karşılama Ekranı -->
+                    <div id="welcomeScreen" class="flex flex-col items-center justify-center text-center py-10 sm:py-16">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-sky-500 via-cyan-500 to-indigo-500 flex items-center justify-center text-white mb-5 shadow-xl shadow-sky-500/20">
+                            <i data-lucide="sparkles" class="w-8 h-8"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold tracking-tight mb-2">Qwen3 8B ile Sohbet</h2>
+                        <p class="text-slate-500 dark:text-slate-400 text-sm max-w-md mb-8">
+                            Bilgisayarınızda tamamen yerel çalışan <code class="font-mono text-sky-600 dark:text-sky-400 font-semibold">qwen3:8b</code> modeliyle sohbet edin, dosya analiz edin veya kod yazın.
+                        </p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-2xl text-left">
+                            <button class="starter-card p-4 rounded-2xl bg-white dark:bg-slate-900/75 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 transition shadow-xs" data-prompt="Bana karmaşık bir konuyu (örneğin kuarklar veya blokzincir) 12 yaşındaki birine anlatır gibi sade örneklerle açıkla.">
+                                <div class="flex items-center gap-2 text-sky-600 dark:text-sky-400 text-xs font-semibold mb-1">
+                                    <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i> Basit Anlatım
+                                </div>
+                                <p class="text-xs text-slate-600 dark:text-slate-300">Karmaşık bir konuyu sade örneklerle öğren.</p>
+                            </button>
+
+                            <button class="starter-card p-4 rounded-2xl bg-white dark:bg-slate-900/75 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 transition shadow-xs" data-prompt="Python ile bir klasördeki dosyaları uzantılarına göre otomatik alt klasörlere ayıran güvenli bir betik yaz.">
+                                <div class="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 text-xs font-semibold mb-1">
+                                    <i data-lucide="code-2" class="w-3.5 h-3.5"></i> Pratik Kod
+                                </div>
+                                <p class="text-xs text-slate-600 dark:text-slate-300">Dosya düzenleyen temiz bir Python betiği yaz.</p>
+                            </button>
+
+                            <button class="starter-card p-4 rounded-2xl bg-white dark:bg-slate-900/75 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 transition shadow-xs" data-prompt="Aşağıdaki metni maddeler halinde özetle, ana fikirleri ve yapılacak aksiyonları çıkar:&#10;&#10;">
+                                <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-xs font-semibold mb-1">
+                                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Metin Özetleme
+                                </div>
+                                <p class="text-xs text-slate-600 dark:text-slate-300">Uzun bir metni veya notu maddelere ayır.</p>
+                            </button>
+
+                            <button class="starter-card p-4 rounded-2xl bg-white dark:bg-slate-900/75 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 transition shadow-xs" data-prompt="Bir ürün veya proje fikri için artıları, eksileri ve ilk 3 adımı içeren hızlı bir beyin fırtınası yapalım.">
+                                <div class="flex items-center gap-2 text-amber-600 dark:text-amber-400 text-xs font-semibold mb-1">
+                                    <i data-lucide="compass" class="w-3.5 h-3.5"></i> Beyin Fırtınası
+                                </div>
+                                <p class="text-xs text-slate-600 dark:text-slate-300">Proje fikrini değerlendir ve yol haritası çıkar.</p>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Girdi Alanı -->
+            <div class="p-3 sm:p-4 border-t border-slate-200 dark:border-slate-800/90 bg-white/90 dark:bg-[#0c1220]/95 backdrop-blur-md shrink-0">
+                <div class="max-w-4xl mx-auto space-y-2">
+
+                    <!-- Ekli Dosya Çipleri -->
+                    <div id="attachedFilesBar" class="hidden flex-wrap gap-2"></div>
+
+                    <form id="chatForm" class="relative flex flex-col bg-slate-100/80 dark:bg-slate-900/90 rounded-2xl border border-slate-300 dark:border-slate-700/80 focus-within:border-sky-500 shadow-sm transition">
+                        <textarea id="promptInput" rows="1" placeholder="Qwen3 8B'ye bir şey sorun veya metin/kod dosyası sürükleyin..." class="w-full bg-transparent text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 px-4 pt-3.5 pb-12 focus:outline-none resize-none text-sm leading-relaxed max-h-52 overflow-y-auto"></textarea>
+
+                        <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <input id="fileInput" type="file" multiple accept=".pdf,.txt,.md,.py,.js,.ts,.tsx,.jsx,.json,.csv,.html,.css,.sql,.log,.xml,.yaml,.yml" class="hidden">
+                                <button type="button" id="btnAttachFile" title="PDF/TXT veya kod dosyası ekle" class="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white px-2.5 py-1 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
+                                    <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
+                                    <span class="hidden sm:inline">Dosya Ekle</span>
+                                </button>
+                                <span class="hidden md:inline text-[11px] text-slate-400">
+                                    <kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[10px]">Enter</kbd> gönder ·
+                                    <kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[10px]">Shift+Enter</kbd> yeni satır
+                                </span>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="btnRegenerate" title="Son yanıtı yeniden üret" class="hidden items-center gap-1 text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white px-2.5 py-1.5 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                    <span class="hidden sm:inline">Yeniden Üret</span>
+                                </button>
+
+                                <button type="button" id="btnStop" class="hidden items-center gap-1.5 bg-red-500/15 hover:bg-red-500/25 text-red-600 dark:text-red-400 border border-red-500/35 px-3 py-1.5 rounded-xl text-xs font-semibold transition">
+                                    <i data-lucide="square" class="w-3.5 h-3.5 fill-current"></i>
+                                    <span>Durdur</span>
+                                </button>
+
+                                <button type="submit" id="btnSend" class="bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-white w-8 h-8 rounded-xl flex items-center justify-center transition shadow-md shadow-sky-600/25">
+                                    <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        const PERSONAS = {
+            assistant: "Sen Qwen3 8B üzerinde çalışan yardımcı, net ve güvenilir bir yapay zeka asistanısın. Kullanıcının diliyle (genellikle Türkçe) doğal, doğru ve yapılandırılmış yanıtlar ver.",
+            coder: "Sen kıdemli bir yazılım mühendisisin. Temiz, güvenli, modüler ve çalıştırılabilir kod üret. Kod bloklarında mutlaka dil etiketini belirt ve gereksiz tekrardan kaçın.",
+            analyst: "Sen dikkatli bir metin analisti ve özetleyicisin. Verilen bilgiyi ana noktalar, önemli bulgular ve net maddeler halinde özetle.",
+            translator: "Sen profesyonel bir çevirmen ve editörsün. Anlamı ve tonu koruyarak akıcı, doğal çeviriler ve yazım düzeltmeleri yap."
+        };
+
+        const state = {
+            chats: [],
+            currentChatId: null,
+            isStreaming: false,
+            abortController: null,
+            selectedModel: 'qwen3:8b',
+            temperature: 0,
+            numCtx: 8192,
+            thinkEnabled: false,
+            activePersona: 'assistant',
+            customSystemPrompt: '',
+            theme: 'dark',
+            attachments: [],
+            chatMode: 'normal',
+            ragFile: null,
+            ragClean: true,
+            ragDropRefs: false,
+            ragRerank: true,
+            ragChunkSize: 256,
+            ragTopK: 8,
+            searchQuery: ''
+        };
+
+        const el = {
+            sidebar: document.getElementById('sidebar'),
+            sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+            sidebarToggleOpen: document.getElementById('sidebarToggleOpen'),
+            sidebarToggleClose: document.getElementById('sidebarToggleClose'),
+            chatListContainer: document.getElementById('chatListContainer'),
+            chatSearchInput: document.getElementById('chatSearchInput'),
+            messagesContainer: document.getElementById('messagesContainer'),
+            messagesInner: document.getElementById('messagesInner'),
+            welcomeScreen: document.getElementById('welcomeScreen'),
+            chatForm: document.getElementById('chatForm'),
+            promptInput: document.getElementById('promptInput'),
+            btnSend: document.getElementById('btnSend'),
+            btnStop: document.getElementById('btnStop'),
+            btnRegenerate: document.getElementById('btnRegenerate'),
+            btnNewChat: document.getElementById('btnNewChat'),
+            btnClearChat: document.getElementById('btnClearChat'),
+            btnExportChat: document.getElementById('btnExportChat'),
+            btnToggleTheme: document.getElementById('btnToggleTheme'),
+            btnToggleThink: document.getElementById('btnToggleThink'),
+            thinkStateLabel: document.getElementById('thinkStateLabel'),
+            btnModeNormal: document.getElementById('btnModeNormal'),
+            btnModeRag: document.getElementById('btnModeRag'),
+            btnToggleSettings: document.getElementById('btnToggleSettings'),
+            settingsPanel: document.getElementById('settingsPanel'),
+            headerTempBadge: document.getElementById('headerTempBadge'),
+            modelSelector: document.getElementById('modelSelector'),
+            personaSelector: document.getElementById('personaSelector'),
+            tempSlider: document.getElementById('tempSlider'),
+            tempValue: document.getElementById('tempValue'),
+            ctxSelector: document.getElementById('ctxSelector'),
+            customSystemPrompt: document.getElementById('customSystemPrompt'),
+            statusDot: document.getElementById('statusDot'),
+            statusText: document.getElementById('statusText'),
+            btnRetryConnection: document.getElementById('btnRetryConnection'),
+            btnStartOllama: document.getElementById('btnStartOllama'),
+            fileInput: document.getElementById('fileInput'),
+            btnAttachFile: document.getElementById('btnAttachFile'),
+            attachedFilesBar: document.getElementById('attachedFilesBar'),
+            ragCleanToggle: document.getElementById('ragCleanToggle'),
+            ragDropRefsToggle: document.getElementById('ragDropRefsToggle'),
+            ragRerankToggle: document.getElementById('ragRerankToggle'),
+            ragChunkSizeInput: document.getElementById('ragChunkSizeInput'),
+            ragTopKInput: document.getElementById('ragTopKInput')
+        };
+
+        marked.setOptions({ breaks: true, gfm: true });
+
+        function getApiUrl(endpoint) {
+            if (window.location.protocol === 'file:') {
+                return 'http://127.0.0.1:11434' + endpoint;
+            }
+            return endpoint;
+        }
+
+        function init() {
+            loadStorage();
+            applyTheme();
+            updateThinkButton();
+            updateModeUI();
+            setupEvents();
+            lucide.createIcons();
+            checkOllama();
+            loadRagDefaults();
+
+            if (!state.currentChatId || !state.chats.find(c => c.id === state.currentChatId)) {
+                createNewChat();
+            } else {
+                renderChatList();
+                renderMessages();
+            }
+        }
+
+        async function loadRagDefaults() {
+            if (window.location.protocol === 'file:') return;
+            const hasSavedSettings = !!localStorage.getItem('studio_opt2_settings');
+            if (hasSavedSettings) return;
+            try {
+                const res = await fetch('/local/rag/defaults', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const d = await res.json();
+                if (typeof d.clean === 'boolean') state.ragClean = d.clean;
+                if (typeof d.drop_references === 'boolean') state.ragDropRefs = d.drop_references;
+                if (typeof d.rerank === 'boolean') state.ragRerank = d.rerank;
+                if (typeof d.chunk_size === 'number') state.ragChunkSize = d.chunk_size;
+                if (typeof d.top_k === 'number') state.ragTopK = d.top_k;
+                if (typeof d.num_ctx === 'number') state.numCtx = d.num_ctx;
+                syncRagControls();
+            } catch (e) {}
+        }
+
+        function syncRagControls() {
+            el.ctxSelector.value = String(state.numCtx);
+            el.ragCleanToggle.checked = state.ragClean;
+            el.ragDropRefsToggle.checked = state.ragDropRefs;
+            el.ragRerankToggle.checked = state.ragRerank;
+            el.ragChunkSizeInput.value = state.ragChunkSize;
+            el.ragTopKInput.value = state.ragTopK;
+        }
+
+        function loadStorage() {
+            try {
+                const chats = localStorage.getItem('studio_opt2_chats');
+                if (chats) state.chats = JSON.parse(chats);
+
+                const active = localStorage.getItem('studio_opt2_active');
+                if (active) state.currentChatId = active;
+
+                const settings = JSON.parse(localStorage.getItem('studio_opt2_settings') || '{}');
+                if (!settings.fastRagV1) {
+                    Object.assign(settings, {fastRagV1:true, numCtx:8192, ragClean:true,
+                        ragRerank:true, ragTopK:8, ragChunkSize:256, ragDropRefs:false,
+                        temperature:0, thinkEnabled:false});
+                    localStorage.setItem('studio_opt2_settings', JSON.stringify(settings));
+                }
+                if (settings.selectedModel) state.selectedModel = settings.selectedModel;
+                if (typeof settings.temperature === 'number') state.temperature = settings.temperature;
+                if (typeof settings.numCtx === 'number') state.numCtx = settings.numCtx;
+                if (typeof settings.thinkEnabled === 'boolean') state.thinkEnabled = settings.thinkEnabled;
+                if (settings.activePersona) state.activePersona = settings.activePersona;
+                if (settings.customSystemPrompt) state.customSystemPrompt = settings.customSystemPrompt;
+                if (settings.theme) state.theme = settings.theme;
+                if (typeof settings.ragClean === 'boolean') state.ragClean = settings.ragClean;
+                if (typeof settings.ragDropRefs === 'boolean') state.ragDropRefs = settings.ragDropRefs;
+                if (typeof settings.ragRerank === 'boolean') state.ragRerank = settings.ragRerank;
+                if (typeof settings.ragChunkSize === 'number') state.ragChunkSize = settings.ragChunkSize;
+                if (typeof settings.ragTopK === 'number') state.ragTopK = settings.ragTopK;
+                if (settings.chatMode === 'rag' || settings.chatMode === 'normal') state.chatMode = settings.chatMode;
+            } catch (e) {}
+
+            el.tempSlider.value = state.temperature;
+            el.tempValue.textContent = state.temperature;
+            el.headerTempBadge.textContent = `T:${state.temperature}`;
+            el.personaSelector.value = state.activePersona;
+            el.customSystemPrompt.value = state.customSystemPrompt;
+            syncRagControls();
+        }
+
+        function saveStorage() {
+            try {
+                localStorage.setItem('studio_opt2_chats', JSON.stringify(state.chats, (key,value) => ['sources','removed'].includes(key) ? undefined : value));
+                if (state.currentChatId) localStorage.setItem('studio_opt2_active', state.currentChatId);
+                localStorage.setItem('studio_opt2_settings', JSON.stringify({
+                    fastRagV1: true,
+                    selectedModel: state.selectedModel,
+                    temperature: state.temperature,
+                    numCtx: state.numCtx,
+                    thinkEnabled: state.thinkEnabled,
+                    activePersona: state.activePersona,
+                    customSystemPrompt: state.customSystemPrompt,
+                    theme: state.theme,
+                    ragClean: state.ragClean,
+                    ragDropRefs: state.ragDropRefs,
+                    ragRerank: state.ragRerank,
+                    ragChunkSize: state.ragChunkSize,
+                    ragTopK: state.ragTopK,
+                    chatMode: state.chatMode
+                }));
+            } catch (e) {}
+        }
+
+        function applyTheme() {
+            document.documentElement.classList.toggle('dark', state.theme === 'dark');
+        }
+
+        function updateThinkButton() {
+            if (state.thinkEnabled) {
+                el.btnToggleThink.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition bg-sky-500/15 border-sky-500/40 text-sky-600 dark:text-sky-400";
+                el.thinkStateLabel.textContent = "Açık";
+            } else {
+                el.btnToggleThink.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-500 dark:text-slate-400";
+                el.thinkStateLabel.textContent = "Kapalı";
+            }
+        }
+
+        function updateModeUI() {
+            const isRag = state.chatMode === 'rag';
+            document.getElementById('docBar').hidden = !isRag;
+            const mode = document.getElementById('docMode');
+            mode.onchange = () => {
+                document.getElementById('docHint').textContent = mode.value === 'full'
+                    ? 'Ham belgenin tamamı • Parça ve temizleme ayarları uygulanmaz'
+                    : 'Seçilen parçalar • Yanıtın altında kaynakları inceleyin';
+            };
+            mode.onchange();
+            if (isRag) {
+                el.btnModeNormal.className = "px-2.5 py-1 rounded-md font-medium transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
+                el.btnModeRag.className = "flex items-center gap-1 px-2.5 py-1 rounded-md font-semibold transition bg-emerald-600 text-white shadow-xs";
+                el.promptInput.placeholder = state.ragFile
+                    ? `Belge modu (${state.ragFile.name}): Belge hakkında soru sorun...`
+                    : "Belge modu: Önce bir PDF veya TXT dosyası yükleyin ve sorunuzu yazın...";
+            } else {
+                el.btnModeNormal.className = "px-2.5 py-1 rounded-md font-semibold transition bg-sky-600 text-white shadow-xs";
+                el.btnModeRag.className = "flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
+                el.promptInput.placeholder = "Qwen3 8B'ye bir şey sorun veya metin/kod dosyası sürükleyin...";
+            }
+            renderAttachments();
+        }
+
+        async function checkOllama() {
+            el.statusDot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0";
+            el.statusText.textContent = "Bağlanıyor...";
+            el.btnStartOllama.classList.add('hidden');
+
+            try {
+                const res = await fetch(getApiUrl('/api/tags'), { cache: 'no-cache' });
+                if (!res.ok) throw new Error("API yanıt vermedi");
+                const data = await res.json();
+                const models = Array.isArray(data?.models) ? data.models : [];
+
+                populateModels(models);
+                el.statusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0";
+                el.statusText.textContent = `Ollama Aktif (${models.length} model)`;
+            } catch (err) {
+                el.statusDot.className = "w-2.5 h-2.5 rounded-full bg-red-500 shrink-0";
+                el.statusText.textContent = "Ollama Kapalı";
+                if (window.location.protocol !== 'file:') {
+                    el.btnStartOllama.classList.remove('hidden');
+                }
+            }
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes) return '';
+            const gb = bytes / (1024 ** 3);
+            return gb >= 1 ? `${gb.toFixed(1)} GB` : `${(bytes / (1024 ** 2)).toFixed(0)} MB`;
+        }
+
+        function populateModels(models) {
+            el.modelSelector.innerHTML = '';
+
+            // qwen3:8b'yi her zaman listenin başında önceliklendir
+            const sorted = [...models].sort((a, b) => {
+                if (a.name === 'qwen3:8b') return -1;
+                if (b.name === 'qwen3:8b') return 1;
+                return a.name.localeCompare(b.name);
+            });
+
+            if (!sorted.some(m => m.name === 'qwen3:8b')) {
+                sorted.unshift({ name: 'qwen3:8b', size: 0 });
+            }
+
+            sorted.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m.name;
+                opt.textContent = m.size ? `${m.name} (${formatBytes(m.size)})` : m.name;
+                el.modelSelector.appendChild(opt);
+            });
+
+            const targetModel = sorted.some(m => m.name === state.selectedModel) ? state.selectedModel : 'qwen3:8b';
+            el.modelSelector.value = targetModel;
+            state.selectedModel = targetModel;
+        }
+
+        async function startOllamaFromUI() {
+            el.btnStartOllama.disabled = true;
+            el.btnStartOllama.innerHTML = `<span>Başlatılıyor...</span>`;
+            try {
+                const res = await fetch('/local/start-ollama', { method: 'POST' });
+                const data = await res.json();
+                if (data.ok) {
+                    await checkOllama();
+                } else {
+                    alert(data.message || "Ollama başlatılamadı.");
+                }
+            } catch (e) {
+                alert("Yerel sunucu ile iletişim kurulamadı.");
+            } finally {
+                el.btnStartOllama.disabled = false;
+                el.btnStartOllama.innerHTML = `<i data-lucide="power" class="w-3.5 h-3.5"></i><span>Ollama'yı Başlat</span>`;
+                lucide.createIcons();
+            }
+        }
+
+        function createNewChat() {
+            if (state.isStreaming) return;
+            const chat = {
+                id: 'chat_' + Date.now(),
+                title: 'Yeni Sohbet',
+                messages: []
+            };
+            state.chats.unshift(chat);
+            state.currentChatId = chat.id;
+            saveStorage();
+            renderChatList();
+            renderMessages();
+            closeSidebarMobile();
+            el.promptInput.focus();
+        }
+
+        function switchChat(id) {
+            if (state.isStreaming) return;
+            state.currentChatId = id;
+            saveStorage();
+            renderChatList();
+            renderMessages();
+            closeSidebarMobile();
+        }
+
+        function deleteChat(id, e) {
+            e.stopPropagation();
+            if (state.isStreaming) return;
+            state.chats = state.chats.filter(c => c.id !== id);
+            if (state.currentChatId === id) {
+                state.currentChatId = state.chats.length > 0 ? state.chats[0].id : null;
+            }
+            if (!state.currentChatId) {
+                createNewChat();
+            } else {
+                saveStorage();
+                renderChatList();
+                renderMessages();
+            }
+        }
+
+        function getCurrentChat() {
+            return state.chats.find(c => c.id === state.currentChatId);
+        }
+
+        function renderChatList() {
+            el.chatListContainer.innerHTML = '';
+            const query = state.searchQuery.trim().toLowerCase();
+            const filtered = query
+                ? state.chats.filter(c => c.title.toLowerCase().includes(query))
+                : state.chats;
+
+            if (filtered.length === 0) {
+                el.chatListContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Sohbet bulunamadı.</p>`;
+                return;
+            }
+
+            filtered.forEach(chat => {
+                const isActive = chat.id === state.currentChatId;
+                const item = document.createElement('div');
+                item.className = `group flex items-center justify-between p-2.5 rounded-xl cursor-pointer text-xs transition ${
+                    isActive
+                        ? 'bg-sky-500/12 border border-sky-500/30 text-sky-700 dark:text-sky-300 font-semibold'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200 border border-transparent'
+                }`;
+                item.onclick = () => switchChat(chat.id);
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <i data-lucide="message-square" class="w-3.5 h-3.5 shrink-0 ${isActive ? 'text-sky-500' : 'text-slate-400'}"></i>
+                        <span class="truncate">${escapeHtml(chat.title)}</span>
+                    </div>
+                    <button class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 p-1 rounded-md transition shrink-0" title="Sohbeti Sil">
+                        <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+                    </button>
+                `;
+                item.querySelector('button').addEventListener('click', (e) => deleteChat(chat.id, e));
+                el.chatListContainer.appendChild(item);
+            });
+            lucide.createIcons();
+        }
+
+        function renderMessages() {
+            const chat = getCurrentChat();
+            el.messagesInner.querySelectorAll('.message-bubble').forEach(node => node.remove());
+
+            if (!chat || chat.messages.length === 0) {
+                el.welcomeScreen.classList.remove('hidden');
+                updateRegenerateVisibility();
+                return;
+            }
+
+            el.welcomeScreen.classList.add('hidden');
+            chat.messages.forEach(msg => {
+                appendMessageNode(msg);
+            });
+
+            updateRegenerateVisibility();
+            scrollToBottom();
+            lucide.createIcons();
+        }
+
+        function splitInlineThink(rawContent, explicitThinking = '') {
+            let thinking = explicitThinking || '';
+            let content = rawContent || '';
+
+            const closedMatch = content.match(/<think>([\s\S]*?)<\/think>/);
+            if (closedMatch) {
+                thinking = (thinking ? thinking + '\n' : '') + closedMatch[1].trim();
+                content = content.replace(/<think>[\s\S]*?<\/think>/, '').trimStart();
+            } else if (content.includes('<think>')) {
+                const openIdx = content.indexOf('<think>');
+                const partialThink = content.slice(openIdx + 7);
+                thinking = (thinking ? thinking + '\n' : '') + partialThink;
+                content = content.slice(0, openIdx);
+            }
+
+            return { thinking: thinking.trim(), content };
+        }
+
+        function appendMessageNode(msg) {
+            const isUser = msg.role === 'user';
+            const wrapper = document.createElement('div');
+            wrapper.className = `message-bubble flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`;
+
+            if (isUser) {
+                const filesNote = msg.files && msg.files.length
+                    ? `<div class="flex flex-wrap gap-1.5 mb-2">${msg.files.map(f => `<span class="inline-flex items-center gap-1 text-[11px] bg-white/15 px-2 py-0.5 rounded-md"><i data-lucide="file-text" class="w-3 h-3"></i>${escapeHtml(f)}</span>`).join('')}</div>`
+                    : '';
+                wrapper.innerHTML = `
+                    <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 bg-sky-600 text-white text-sm shadow-md leading-relaxed whitespace-pre-wrap break-words">${filesNote}${escapeHtml(msg.displayContent || msg.content)}</div>
+                    <div class="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 shrink-0 text-xs font-bold">Siz</div>
+                `;
+                el.messagesInner.appendChild(wrapper);
+                return { wrapper };
+            }
+
+            const modelBadge = msg.model || state.selectedModel;
+            wrapper.innerHTML = `
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-500 flex items-center justify-center text-white shrink-0 shadow-md shadow-sky-500/20">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                </div>
+                <div class="flex-1 min-w-0 max-w-[92%] sm:max-w-[86%] space-y-1.5">
+                    <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-slate-700 dark:text-slate-200">Qwen3</span>
+                            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400">${escapeHtml(modelBadge)}</span>
+                        </div>
+                    </div>
+                    <div class="assistant-card bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800/90 rounded-2xl p-4 shadow-xs space-y-3">
+                        <details class="thinking-box hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3 text-xs">
+                            <summary class="cursor-pointer font-medium text-slate-700 dark:text-slate-300 flex items-center justify-between select-none hover:text-sky-500">
+                                <span class="flex items-center gap-1.5">
+                                    <i data-lucide="brain" class="w-3.5 h-3.5 text-sky-500"></i>
+                                    <span class="thinking-title">Düşünce Süreci</span>
+                                </span>
+                                <span class="thinking-status text-[10px] text-slate-400 font-mono"></span>
+                            </summary>
+                            <div class="thinking-body mt-2.5 pt-2.5 border-t border-slate-200 dark:border-slate-800 whitespace-pre-wrap leading-relaxed font-mono text-[11px] text-slate-600 dark:text-slate-400 max-h-72 overflow-y-auto"></div>
+                        </details>
+                        <div class="answer-box prose prose-slate dark:prose-invert max-w-none text-sm leading-relaxed"></div>
+                    </div>
+                    <div class="rag-metrics-panel hidden rounded-xl border border-emerald-500/25 bg-emerald-500/5 dark:bg-emerald-950/20 px-3.5 py-2.5 text-[11px]"></div>
+                    <div class="stats-bar flex items-center justify-between text-[11px] text-slate-400 px-1">
+                        <span class="stats-text font-mono"></span>
+                        <button class="copy-msg-btn hidden items-center gap-1 hover:text-slate-700 dark:hover:text-slate-200 transition">
+                            <i data-lucide="copy" class="w-3 h-3"></i>
+                            <span>Yanıtı Kopyala</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            el.messagesInner.appendChild(wrapper);
+
+            const refs = {
+                wrapper,
+                thinkingBox: wrapper.querySelector('.thinking-box'),
+                thinkingStatus: wrapper.querySelector('.thinking-status'),
+                thinkingBody: wrapper.querySelector('.thinking-body'),
+                answerBox: wrapper.querySelector('.answer-box'),
+                ragMetricsPanel: wrapper.querySelector('.rag-metrics-panel'),
+                statsText: wrapper.querySelector('.stats-text'),
+                copyMsgBtn: wrapper.querySelector('.copy-msg-btn')
+            };
+
+            updateAssistantNode(refs, msg.content, msg.thinking || '', msg.stats, false);
+            return refs;
+        }
+
+        function updateAssistantNode(refs, rawContent, explicitThinking, stats, isStreamingNow) {
+            const parsed = splitInlineThink(rawContent, explicitThinking);
+
+            if (parsed.thinking) {
+                refs.thinkingBox.classList.remove('hidden');
+                refs.thinkingBody.textContent = parsed.thinking;
+                if (isStreamingNow && !parsed.content) {
+                    refs.thinkingStatus.textContent = 'düşünüyor...';
+                    if (!refs.thinkingBox.dataset.userToggled) {
+                        refs.thinkingBox.open = true;
+                    }
+                } else {
+                    refs.thinkingStatus.textContent = `${parsed.thinking.length} karakter`;
+                    if (isStreamingNow && !refs.thinkingBox.dataset.autoCollapsed && !refs.thinkingBox.dataset.userToggled) {
+                        refs.thinkingBox.open = false;
+                        refs.thinkingBox.dataset.autoCollapsed = '1';
+                    }
+                }
+            } else {
+                refs.thinkingBox.classList.add('hidden');
+            }
+
+            if (!refs.thinkingBox.dataset.listenerBound) {
+                refs.thinkingBox.addEventListener('toggle', () => {
+                    if (isStreamingNow) refs.thinkingBox.dataset.userToggled = '1';
+                });
+                refs.thinkingBox.dataset.listenerBound = '1';
+            }
+
+            if (parsed.content) {
+                refs.answerBox.innerHTML = safeMarkdown(parsed.content) + (isStreamingNow ? '<span class="cursor-blink"></span>' : '');
+                enhanceCodeBlocks(refs.answerBox);
+            } else if (isStreamingNow) {
+                refs.answerBox.innerHTML = parsed.thinking
+                    ? '<span class="text-xs text-slate-400 italic">Akıl yürütme devam ediyor...</span><span class="cursor-blink"></span>'
+                    : '<span class="cursor-blink"></span>';
+            } else {
+                refs.answerBox.innerHTML = '';
+            }
+
+            if (stats && refs.ragMetricsPanel) {
+                const rm = stats.ragMetrics || null;
+                const fmtNum = v => (v !== null && v !== undefined) ? Number(v).toLocaleString('tr-TR') : '—';
+                const inTok = stats.ollamaInputTokens != null ? fmtNum(stats.ollamaInputTokens) : '—';
+                const outTok = stats.ollamaOutputTokens != null ? fmtNum(stats.ollamaOutputTokens) : (stats.evalCount != null ? fmtNum(stats.evalCount) : '—');
+                const lat = stats.durationSec != null ? `${stats.durationSec} sn` : '—';
+                const spd = stats.tokPerSec != null ? `${stats.tokPerSec} tok/s` : '—';
+
+                refs.ragMetricsPanel.classList.remove('hidden');
+
+                if (rm) {
+                    const sav = rm.savings_pct != null ? `%${rm.savings_pct}` : '—';
+                    const chunkNote = (rm.selected_chunks != null && rm.total_chunks != null)
+                        ? `${rm.selected_chunks}/${rm.total_chunks} parça`
+                        : '';
+                    const ctxWarn = rm.exceeds_num_ctx
+                        ? `<span class="text-amber-600 dark:text-amber-400 font-medium">· Tam belge yanıt payıyla sığmıyor · karşılaştırma geçersiz</span>`
+                        : '';
+
+                    refs.ragMetricsPanel.className = 'rag-metrics-panel rounded-xl border border-emerald-500/25 bg-emerald-500/5 dark:bg-emerald-950/20 px-3.5 py-2.5 text-[11px]';
+                    refs.ragMetricsPanel.innerHTML = `
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-[10px] text-slate-500 dark:text-slate-400">
+                            <span class="font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide">${rm.mode === "full" ? "Full Context" : "Optimized RAG"} · Belge ${fmtNum(rm.document_tokens)} token (tahmin) ${rm.mode !== "full" && chunkNote ? `(${escapeHtml(chunkNote)})` : ''}</span>
+                            <span>Tokenizer: <code class="font-mono">${escapeHtml(rm.tokenizer_name || 'Qwen/Qwen3-8B')}</code> ${ctxWarn}</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 font-mono">
+                            <div class="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 px-2.5 py-1.5">
+                                <div class="text-[10px] font-sans text-slate-500 dark:text-slate-400">Tam istem ≈</div>
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-100">${fmtNum(rm.full_prompt_tokens)}</div>
+                            </div>
+                            <div class="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 px-2.5 py-1.5">
+                                <div class="text-[10px] font-sans text-slate-500 dark:text-slate-400">RAG istemi ≈</div>
+                                <div class="text-xs font-bold text-sky-600 dark:text-sky-400">${fmtNum(rm.rag_prompt_tokens)}</div>
+                            </div>
+                            <div class="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-emerald-500/30 px-2.5 py-1.5">
+                                <div class="text-[10px] font-sans text-slate-500 dark:text-slate-400">Tasarruf ≈</div>
+                                <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">${sav}</div>
+                            </div>
+                            <div class="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 px-2.5 py-1.5">
+                                <div class="text-[10px] font-sans text-slate-500 dark:text-slate-400">Input Tokens (Ollama)</div>
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-100">${inTok}</div>
+                            </div>
+                            <div class="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 px-2.5 py-1.5">
+                                <div class="text-[10px] font-sans text-slate-500 dark:text-slate-400">Output Tokens (Ollama)</div>
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-100">${outTok}</div>
+                            </div>
+                            <div class="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 px-2.5 py-1.5">
+                                <div class="text-[10px] font-sans text-slate-500 dark:text-slate-400">Total Latency</div>
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-100">${lat}</div>
+                            </div>
+                            <div class="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 px-2.5 py-1.5">
+                                <div class="text-[10px] font-sans text-slate-500 dark:text-slate-400">Generation Speed</div>
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-100">${spd}</div>
+                            </div>
+                        </div>
+                    <div class="mt-2">İndeks ${fmtNum(rm.index_sec)} sn · Arama ${fmtNum(rm.retrieval_sec)} sn · Reranker ${fmtNum(rm.rerank_sec)} sn ${rm.rerank_candidates ? "(" + fmtNum(rm.rerank_candidates) + " aday)" : ""} · Üretim ${fmtNum(stats.generation)} sn</div>
+                        ${rm.output_limit ? '<div>Yanıt sınırı ' + fmtNum(rm.output_limit) + ' token</div>' : ''}
+                        ${stats.truncated ? '<strong>Yanıt kesildi. Yanıt sınırını artırıp yeniden üretin.</strong>' : ''}
+                        ${(stats.sources||[]).map(c => `<details class="mt-2"><summary class="cursor-pointer font-semibold">Parça ${Number(c.chunk_id)+1} · ${c.pages.length ? 'PDF s. '+escapeHtml(c.pages.join(', ')) : 'TXT'} · ${c.score == null ? "Makale özeti" : "Skor " + fmtNum(c.score)}</summary><div class="whitespace-pre-wrap break-words py-2 text-xs">${escapeHtml(c.text)}</div></details>`).join('')}
+                        ${stats.removed?.length ? `<details class="mt-2"><summary class="cursor-pointer">Çıkarılan satırlar (${stats.removed.length})</summary><div class="max-h-56 overflow-auto">${stats.removed.map(r=>'<p>s. '+Number(r.page)+' · '+escapeHtml(r.reason)+' · '+escapeHtml(r.text)+'</p>').join('')}</div></details>` : ''}
+                    `;
+                } else {
+                    refs.ragMetricsPanel.className = 'rag-metrics-panel rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 px-3.5 py-2.5 text-[11px]';
+                    refs.ragMetricsPanel.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 mb-2 text-[10px] text-slate-500 dark:text-slate-400">
+                            <span class="font-semibold text-sky-600 dark:text-sky-400 uppercase tracking-wide">Performans Metrikleri (Ollama)</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono">
+                            <div class="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 px-2.5 py-1.5">
+                                <div class="text-[10px] font-sans text-slate-500 dark:text-slate-400">Input Tokens (Ollama)</div>
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-100">${inTok}</div>
+                            </div>
+                            <div class="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 px-2.5 py-1.5">
+                                <div class="text-[10px] font-sans text-slate-500 dark:text-slate-400">Output Tokens (Ollama)</div>
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-100">${outTok}</div>
+                            </div>
+                            <div class="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 px-2.5 py-1.5">
+                                <div class="text-[10px] font-sans text-slate-500 dark:text-slate-400">Total Latency</div>
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-100">${lat}</div>
+                            </div>
+                            <div class="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 px-2.5 py-1.5">
+                                <div class="text-[10px] font-sans text-slate-500 dark:text-slate-400">Generation Speed</div>
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-100">${spd}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+                refs.statsText.textContent = '';
+            } else if (refs.ragMetricsPanel) {
+                refs.ragMetricsPanel.classList.add('hidden');
+            }
+
+            if (!isStreamingNow && parsed.content) {
+                refs.copyMsgBtn.classList.remove('hidden');
+                refs.copyMsgBtn.classList.add('flex');
+                refs.copyMsgBtn.onclick = async () => {
+                    await navigator.clipboard.writeText(parsed.content);
+                    const span = refs.copyMsgBtn.querySelector('span');
+                    span.textContent = 'Kopyalandı!';
+                    setTimeout(() => { span.textContent = 'Yanıtı Kopyala'; }, 1800);
+                };
+            }
+        }
+
+        function enhanceCodeBlocks(container) {
+            container.querySelectorAll('pre').forEach(pre => {
+                if (pre.parentElement.classList.contains('code-block-wrapper')) return;
+
+                const code = pre.querySelector('code');
+                if (code) {
+                    try { hljs.highlightElement(code); } catch (e) {}
+                }
+
+                const langClass = code ? code.className : '';
+                const langMatch = langClass.match(/language-([\w-]+)/);
+                const language = langMatch ? langMatch[1] : 'kod';
+
+                const wrapper = document.createElement('div');
+                wrapper.className = 'code-block-wrapper rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden my-3 shadow-xs';
+
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between px-3.5 py-1.5 bg-slate-800 dark:bg-[#131b2e] text-xs text-slate-300';
+                header.innerHTML = `
+                    <span class="font-mono text-[11px] font-semibold text-sky-400 uppercase">${escapeHtml(language)}</span>
+                    <button type="button" class="copy-code-btn flex items-center gap-1 text-[11px] text-slate-300 hover:text-white px-2 py-0.5 rounded hover:bg-slate-700/70 transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Kopyala</span>
+                    </button>
+                `;
+
+                pre.parentNode.insertBefore(wrapper, pre);
+                wrapper.appendChild(header);
+                wrapper.appendChild(pre);
+
+                const btn = header.querySelector('.copy-code-btn');
+                btn.addEventListener('click', async () => {
+                    const text = code ? code.innerText : pre.innerText;
+                    await navigator.clipboard.writeText(text);
+                    btn.querySelector('span').textContent = 'Kopyalandı!';
+                    setTimeout(() => { btn.querySelector('span').textContent = 'Kopyala'; }, 1800);
+                });
+            });
+            lucide.createIcons();
+        }
+
+        function getActiveSystemPrompt() {
+            if (state.activePersona === 'custom') {
+                return state.customSystemPrompt.trim() || PERSONAS.assistant;
+            }
+            const customExtra = state.customSystemPrompt.trim();
+            return customExtra ? `${PERSONAS[state.activePersona]}\n\nEk Talimat: ${customExtra}` : PERSONAS[state.activePersona];
+        }
+
+        async function sendMessage(overrideText = null, isRegenerate = false) {
+            if (state.isStreaming) return;
+            const chat = getCurrentChat();
+            if (!chat) return;
+
+            if (!isRegenerate && state.chatMode === 'rag') {
+                if (!state.ragFile) {
+                    alert('RAG modunda soru sormak için önce bir PDF veya TXT dosyası yükleyin.');
+                    el.fileInput.click();
+                    return;
+                }
+                const rawText = (overrideText !== null ? overrideText : el.promptInput.value).trim();
+                if (!rawText) {
+                    alert('Lütfen yüklediğiniz belge hakkında bir soru yazın.');
+                    el.promptInput.focus();
+                    return;
+                }
+                const ragFile = state.ragFile;
+                if (chat.messages.length === 0) {
+                    const titleBase = `${ragFile.name}: ${rawText}`;
+                    chat.title = titleBase.slice(0, 34) + (titleBase.length > 34 ? '...' : '');
+                    renderChatList();
+                }
+
+                const userMsg = {
+                    role: 'user',
+                    content: rawText,
+                    displayContent: rawText,
+                    files: [`${ragFile.name}`],
+                    isRag: true,
+                    timestamp: Date.now()
+                };
+                chat.messages.push(userMsg);
+                el.welcomeScreen.classList.add('hidden');
+                appendMessageNode(userMsg);
+
+                el.promptInput.value = '';
+                // Takip soruları ve Yeniden Üret için state.ragFile aktif tutulur
+                renderAttachments();
+                adjustTextarea();
+                scrollToBottom();
+
+                await streamRagResponse(chat, ragFile, rawText);
+                return;
+            }
+
+            if (!isRegenerate) {
+                const rawText = (overrideText !== null ? overrideText : el.promptInput.value).trim();
+                if (!rawText && state.attachments.length === 0) return;
+
+                let combinedContent = rawText;
+                const fileNames = state.attachments.map(f => f.name);
+                if (state.attachments.length > 0) {
+                    const fileBlocks = state.attachments.map(f => `--- Dosya: ${f.name} ---\n\`\`\`\n${f.content}\n\`\`\``).join('\n\n');
+                    combinedContent = rawText ? `${rawText}\n\n${fileBlocks}` : fileBlocks;
+                }
+
+                if (chat.messages.length === 0) {
+                    const titleBase = rawText || fileNames[0] || 'Yeni Sohbet';
+                    chat.title = titleBase.slice(0, 34) + (titleBase.length > 34 ? '...' : '');
+                    renderChatList();
+                }
+
+                const userMsg = {
+                    role: 'user',
+                    content: combinedContent,
+                    displayContent: rawText || '(Ekli dosyalar analiz ediliyor)',
+                    files: fileNames,
+                    timestamp: Date.now()
+                };
+                chat.messages.push(userMsg);
+                el.welcomeScreen.classList.add('hidden');
+                appendMessageNode(userMsg);
+
+                el.promptInput.value = '';
+                state.attachments = [];
+                renderAttachments();
+                adjustTextarea();
+                scrollToBottom();
+            }
+
+            await streamAssistantResponse(chat);
+        }
+
+        async function streamAssistantResponse(chat) {
+            state.isStreaming = true;
+            state.abortController = new AbortController();
+            updateControls();
+
+            const activeModel = el.modelSelector.value || 'qwen3:8b';
+            const assistantMsg = {
+                role: 'assistant',
+                content: '',
+                thinking: '',
+                model: activeModel,
+                stats: null,
+                timestamp: Date.now()
+            };
+            const refs = appendMessageNode(assistantMsg);
+            scrollToBottom();
+
+            const messagesPayload = [
+                { role: 'system', content: getActiveSystemPrompt() },
+                ...chat.messages.map(m => ({ role: m.role, content: m.content }))
+            ];
+
+            let fullContent = '';
+            let fullThinking = '';
+            let finalStats = null;
+            let rafPending = false;
+
+            const scheduleRender = () => {
+                if (rafPending) return;
+                rafPending = true;
+                requestAnimationFrame(() => {
+                    rafPending = false;
+                    updateAssistantNode(refs, fullContent, fullThinking, finalStats, true);
+                    scrollToBottom();
+                });
+            };
+
+            const callChatApi = async (includeThinkFlag) => {
+                const payload = {
+                    model: activeModel,
+                    messages: messagesPayload,
+                    stream: true,
+                    options: {
+                        temperature: state.temperature,
+                        num_ctx: state.numCtx
+                    }
+                };
+                if (includeThinkFlag) {
+                    payload.think = state.thinkEnabled;
+                }
+                return fetch(getApiUrl('/api/chat'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    signal: state.abortController.signal
+                });
+            };
+
+            try {
+                let response = await callChatApi(true);
+                if (!response.ok && response.status === 400) {
+                    const errPreview = await response.clone().text().catch(() => '');
+                    if (errPreview.toLowerCase().includes('think')) {
+                        response = await callChatApi(false);
+                    }
+                }
+
+                if (!response.ok) {
+                    const errJson = await response.json().catch(() => ({}));
+                    throw new Error(errJson.error || `HTTP ${response.status}: Model yanıt vermedi`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder('utf-8');
+                let buffer = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n');
+                    buffer = lines.pop();
+
+                    for (const line of lines) {
+                        const clean = line.trim();
+                        if (!clean) continue;
+                        try {
+                            const parsed = JSON.parse(clean);
+                            if (parsed.error) throw new Error(parsed.error);
+
+                            if (parsed.message) {
+                                if (parsed.message.thinking) {
+                                    fullThinking += parsed.message.thinking;
+                                }
+                                if (parsed.message.content) {
+                                    fullContent += parsed.message.content;
+                                }
+                                scheduleRender();
+                            }
+
+                            if (parsed.done) {
+                                const promptEvalCount = parsed.prompt_eval_count ?? null;
+                                const evalCount = parsed.eval_count ?? null;
+                                const evalNs = parsed.eval_duration || 0;
+                                const totalNs = parsed.total_duration || 0;
+                                finalStats = {
+                                    ollamaInputTokens: promptEvalCount,
+                                    ollamaOutputTokens: evalCount,
+                                    evalCount: evalCount || 0,
+                                    tokPerSec: (evalCount != null && evalNs > 0) ? (evalCount / (evalNs / 1e9)).toFixed(1) : null,
+                                    durationSec: totalNs > 0 ? (totalNs / 1e9).toFixed(2) : null
+                                };
+                            }
+                        } catch (parseErr) {
+                            if (parseErr.message && !parseErr.message.includes('JSON')) throw parseErr;
+                        }
+                    }
+                }
+
+                const cleaned = splitInlineThink(fullContent, fullThinking);
+                assistantMsg.content = cleaned.content;
+                assistantMsg.thinking = cleaned.thinking;
+                assistantMsg.stats = finalStats;
+
+                updateAssistantNode(refs, assistantMsg.content, assistantMsg.thinking, finalStats, false);
+                chat.messages.push(assistantMsg);
+                saveStorage();
+
+            } catch (err) {
+                if (err.name === 'AbortError') {
+                    const cleaned = splitInlineThink(fullContent, fullThinking);
+                    assistantMsg.content = cleaned.content + (cleaned.content ? '\n\n' : '') + '*[Yanıt durduruldu]*';
+                    assistantMsg.thinking = cleaned.thinking;
+                    updateAssistantNode(refs, assistantMsg.content, assistantMsg.thinking, finalStats, false);
+                    chat.messages.push(assistantMsg);
+                    saveStorage();
+                } else {
+                    refs.answerBox.innerHTML = `
+                        <div class="text-red-600 dark:text-red-400 text-xs bg-red-500/10 border border-red-500/25 p-3.5 rounded-xl space-y-2">
+                            <p class="font-bold flex items-center gap-1.5 text-sm">
+                                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                                Bağlantı / Model Hatası: ${escapeHtml(err.message)}
+                            </p>
+                            <ul class="list-disc list-inside space-y-1 text-slate-600 dark:text-slate-300">
+                                <li>Sol alttan <b>Ollama'yı Başlat</b> butonuna basarak Ollama servisini başlatın.</li>
+                                <li>Seçili modelin (<code class="font-mono">${escapeHtml(activeModel)}</code>) bilgisayarınızda yüklü olduğundan emin olun.</li>
+                            </ul>
+                        </div>
+                    `;
+                }
+            } finally {
+                state.isStreaming = false;
+                state.abortController = null;
+                updateControls();
+                updateRegenerateVisibility();
+                scrollToBottom();
+                lucide.createIcons();
+            }
+        }
+
+        async function streamRagResponse(chat, file, question) {
+            state.isStreaming = true;
+            state.abortController = new AbortController();
+            updateControls();
+
+            const activeModel = el.modelSelector.value || 'qwen3:8b';
+            const assistantMsg = {
+                role: 'assistant',
+                content: '',
+                thinking: '',
+                model: activeModel + ' · ' + document.getElementById('docMode').selectedOptions[0].text,
+                stats: null,
+                timestamp: Date.now()
+            };
+            const refs = appendMessageNode(assistantMsg);
+            refs.answerBox.innerHTML = '<span class="text-xs text-slate-400 italic">Belge işleniyor…</span><span class="cursor-blink"></span>';
+            scrollToBottom();
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('anchor', String(document.getElementById('anchor').checked));
+            formData.append('mode', document.getElementById('docMode').value);
+            formData.append('output_limit', document.getElementById('outputLimit').value);
+            formData.append('overlap', document.getElementById('docOverlap').value || '0');
+            formData.append('question', question);
+            formData.append('clean', String(state.ragClean));
+            formData.append('drop_references', String(state.ragDropRefs));
+            formData.append('rerank', String(state.ragRerank));
+            formData.append('chunk_size', String(state.ragChunkSize));
+            formData.append('top_k', String(state.ragTopK));
+            formData.append('model', activeModel);
+            formData.append('temperature', String(state.temperature));
+            formData.append('num_ctx', String(state.numCtx));
+            formData.append('think', String(state.thinkEnabled));
+            if (state.activePersona === 'custom' && state.customSystemPrompt.trim()) {
+                formData.append('system_prompt', state.customSystemPrompt.trim());
+            }
+
+            let fullContent = '';
+            let fullThinking = '';
+            let finalStats = null;
+            let ragMeta = null;
+            let rafPending = false;
+
+            const scheduleRender = () => {
+                if (rafPending) return;
+                rafPending = true;
+                requestAnimationFrame(() => {
+                    rafPending = false;
+                    updateAssistantNode(refs, fullContent, fullThinking, finalStats, true);
+                    scrollToBottom();
+                });
+            };
+
+            try {
+                const response = await fetch('/local/rag/ask', {
+                    method: 'POST',
+                    body: formData,
+                    signal: state.abortController.signal
+                });
+
+                if (!response.ok) {
+                    const errJson = await response.json().catch(() => ({}));
+                    throw new Error(errJson.error || `HTTP ${response.status}: RAG isteği başarısız`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder('utf-8');
+                let buffer = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n');
+                    buffer = lines.pop();
+
+                    for (const line of lines) {
+                        const clean = line.trim();
+                        if (!clean) continue;
+                        const evt = JSON.parse(clean);
+                        if (evt.type === 'error') throw new Error(evt.error || 'RAG hatası');
+                        if (evt.type === 'rag_meta') {
+                            ragMeta = evt.meta;
+                            finalStats = {
+                                ragMetrics: {
+                                    ...(ragMeta?.token_metrics || {}),
+                                    total_chunks: ragMeta?.total_chunks,
+                                    selected_chunks: ragMeta?.selected_chunks
+                                }
+                            };
+                            scheduleRender();
+                        } else if (evt.type === 'delta') {
+                            if (evt.thinking) fullThinking += evt.thinking;
+                            if (evt.content) fullContent += evt.content;
+                            scheduleRender();
+                        } else if (evt.type === 'done' && evt.stats) {
+                            const s = evt.stats;
+                            finalStats = {
+                                ollamaInputTokens: s.ollama_input_tokens,
+                                ollamaOutputTokens: s.ollama_output_tokens,
+                                tokPerSec: s.tok_per_sec,
+                                durationSec: s.total_duration_sec,
+                                generation: s.llm_duration_sec,
+                                truncated: s.truncated,
+                                sources: ragMeta?.sources,
+                                removed: ragMeta?.removed,
+                                ragMetrics: {
+                                    ...(s.token_metrics || ragMeta?.token_metrics || {}),
+                                    total_chunks: ragMeta?.total_chunks,
+                                    selected_chunks: ragMeta?.selected_chunks
+                                }
+                            };
+                        }
+                    }
+                }
+
+                const cleaned = splitInlineThink(fullContent, fullThinking);
+                assistantMsg.content = cleaned.content;
+                assistantMsg.thinking = cleaned.thinking;
+                assistantMsg.stats = finalStats;
+
+                updateAssistantNode(refs, assistantMsg.content, assistantMsg.thinking, finalStats, false);
+                chat.messages.push(assistantMsg);
+                saveStorage();
+            } catch (err) {
+                if (err.name === 'AbortError') {
+                    const cleaned = splitInlineThink(fullContent, fullThinking);
+                    assistantMsg.content = cleaned.content + (cleaned.content ? '\n\n' : '') + '*[Yanıt durduruldu]*';
+                    assistantMsg.thinking = cleaned.thinking;
+                    updateAssistantNode(refs, assistantMsg.content, assistantMsg.thinking, finalStats, false);
+                    chat.messages.push(assistantMsg);
+                    saveStorage();
+                } else {
+                    refs.answerBox.innerHTML = `
+                        <div class="text-red-600 dark:text-red-400 text-xs bg-red-500/10 border border-red-500/25 p-3.5 rounded-xl space-y-1.5">
+                            <p class="font-bold flex items-center gap-1.5 text-sm">
+                                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                                RAG Hatası: ${escapeHtml(err.message)}
+                            </p>
+                        </div>
+                    `;
+                }
+            } finally {
+                state.isStreaming = false;
+                state.abortController = null;
+                updateControls();
+                updateRegenerateVisibility();
+                scrollToBottom();
+                lucide.createIcons();
+            }
+        }
+
+        function regenerateLastResponse() {
+            if (state.isStreaming) return;
+            const chat = getCurrentChat();
+            if (!chat || chat.messages.length === 0) return;
+
+            if (chat.messages[chat.messages.length - 1].role === 'assistant') {
+                chat.messages.pop();
+            }
+            if (chat.messages.length === 0) return;
+
+            const lastUserMsg = chat.messages[chat.messages.length - 1];
+            renderMessages();
+            if (state.chatMode === 'rag' && lastUserMsg?.isRag && state.ragFile) {
+                streamRagResponse(chat, state.ragFile, lastUserMsg.content);
+            } else {
+                streamAssistantResponse(chat);
+            }
+        }
+
+        function exportCurrentChat() {
+            const chat = getCurrentChat();
+            if (!chat || chat.messages.length === 0) return;
+
+            const lines = [`# ${chat.title}\n`];
+            chat.messages.forEach(m => {
+                lines.push(m.role === 'user' ? '## Kullanıcı\n' : `## ${m.model || 'Qwen3'}\n`);
+                if (m.thinking) {
+                    lines.push(`<details><summary>Düşünce Süreci</summary>\n\n${m.thinking}\n\n</details>\n`);
+                }
+                lines.push(`${m.content}\n`);
+            });
+
+            const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${chat.title.replace(/[^a-z0-9ğüşıöçĞÜŞİÖÇ_-]/gi, '_')}.md`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function renderAttachments() {
+            const showRagChip = state.chatMode === 'rag' && !!state.ragFile;
+            if (state.attachments.length === 0 && !showRagChip) {
+                el.attachedFilesBar.classList.add('hidden');
+                el.attachedFilesBar.classList.remove('flex');
+                el.attachedFilesBar.innerHTML = '';
+                return;
+            }
+            el.attachedFilesBar.classList.remove('hidden');
+            el.attachedFilesBar.classList.add('flex');
+            el.attachedFilesBar.innerHTML = '';
+
+            if (showRagChip) {
+                const chip = document.createElement('div');
+                chip.className = 'inline-flex items-center gap-1.5 bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-xs px-2.5 py-1 rounded-lg';
+                chip.innerHTML = `
+                    <i data-lucide="file-search" class="w-3.5 h-3.5"></i>
+                    <span class="max-w-[190px] truncate font-medium">${escapeHtml(state.ragFile.name)}</span>
+                    <span class="text-[10px] font-semibold px-1 py-0.2 rounded bg-emerald-500/20">Belge</span>
+                    <button type="button" title="RAG belgesini kaldır" class="hover:text-red-500 ml-0.5"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                `;
+                chip.querySelector('button').addEventListener('click', () => {
+                    state.ragFile = null;
+                    updateModeUI();
+                });
+                el.attachedFilesBar.appendChild(chip);
+            }
+
+            state.attachments.forEach((file, idx) => {
+                const chip = document.createElement('div');
+                chip.className = 'inline-flex items-center gap-1.5 bg-sky-500/15 border border-sky-500/30 text-sky-700 dark:text-sky-300 text-xs px-2.5 py-1 rounded-lg';
+                chip.innerHTML = `
+                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                    <span class="max-w-[160px] truncate font-medium">${escapeHtml(file.name)}</span>
+                    <button type="button" class="hover:text-red-500 ml-0.5"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                `;
+                chip.querySelector('button').addEventListener('click', () => {
+                    state.attachments.splice(idx, 1);
+                    renderAttachments();
+                });
+                el.attachedFilesBar.appendChild(chip);
+            });
+            lucide.createIcons();
+        }
+
+        function handleFiles(fileList) {
+            Array.from(fileList).forEach(file => {
+                const lower = file.name.toLowerCase();
+                if (lower.endsWith('.pdf') || lower.endsWith('.txt')) {
+                    if (file.size > 50 * 1024 * 1024) {
+                        alert(`${file.name} 50 MB sınırını aşıyor.`);
+                        return;
+                    }
+                    state.ragFile = file;
+                    state.chatMode = 'rag';
+                    updateModeUI();
+                    saveStorage();
+                    return;
+                }
+                if (file.size > 1024 * 1024) {
+                    alert(`${file.name} 1 MB sınırını aşıyor.`);
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = () => {
+                    state.attachments.push({ name: file.name, content: String(reader.result || '') });
+                    renderAttachments();
+                };
+                reader.readAsText(file);
+            });
+        }
+
+        function updateControls() {
+            el.btnSend.classList.toggle('hidden', state.isStreaming);
+            el.btnStop.classList.toggle('hidden', !state.isStreaming);
+            el.btnStop.classList.toggle('flex', state.isStreaming);
+        }
+
+        function updateRegenerateVisibility() {
+            const chat = getCurrentChat();
+            const show = !state.isStreaming && chat && chat.messages.length > 0;
+            el.btnRegenerate.classList.toggle('hidden', !show);
+            el.btnRegenerate.classList.toggle('flex', show);
+        }
+
+        function openSidebarMobile() {
+            el.sidebar.classList.remove('-translate-x-full');
+            el.sidebarBackdrop.classList.remove('hidden');
+        }
+
+        function closeSidebarMobile() {
+            el.sidebar.classList.add('-translate-x-full');
+            el.sidebarBackdrop.classList.add('hidden');
+        }
+
+        function scrollToBottom() {
+            el.messagesContainer.scrollTop = el.messagesContainer.scrollHeight;
+        }
+
+        function adjustTextarea() {
+            el.promptInput.style.height = 'auto';
+            el.promptInput.style.height = Math.min(el.promptInput.scrollHeight, 200) + 'px';
+        }
+
+        function safeMarkdown(content) {
+            const t = document.createElement("template");
+            t.innerHTML = marked.parse(content);
+            const tags = new Set('P BR H1 H2 H3 H4 H5 H6 HR UL OL LI STRONG EM DEL TABLE THEAD TBODY TR TH TD PRE CODE BLOCKQUOTE A'.split(' '));
+            for (const node of t.content.querySelectorAll('*')) {
+                if (!tags.has(node.tagName)) { node.replaceWith(document.createTextNode(node.textContent)); continue; }
+                for (const attr of [...node.attributes]) {
+                    if (attr.name === 'class' && node.tagName === 'CODE' && /^language-[\w-]+$/.test(attr.value)) continue;
+                    if (attr.name === 'href' && node.tagName === 'A' && /^https?:\/\//i.test(attr.value)) continue;
+                    node.removeAttribute(attr.name);
+                }
+            }
+            return t.innerHTML;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function setupEvents() {
+            el.chatForm.addEventListener('submit', e => {
+                e.preventDefault();
+                sendMessage();
+            });
+
+            el.promptInput.addEventListener('keydown', e => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            el.promptInput.addEventListener('input', adjustTextarea);
+            el.btnStop.addEventListener('click', () => {
+                if (state.abortController) state.abortController.abort();
+            });
+            el.btnRegenerate.addEventListener('click', regenerateLastResponse);
+            el.btnNewChat.addEventListener('click', createNewChat);
+
+            el.btnClearChat.addEventListener('click', () => {
+                const chat = getCurrentChat();
+                if (!chat || state.isStreaming) return;
+                chat.messages = [];
+                chat.title = 'Yeni Sohbet';
+                saveStorage();
+                renderChatList();
+                renderMessages();
+            });
+
+            el.btnExportChat.addEventListener('click', exportCurrentChat);
+
+            el.btnToggleTheme.addEventListener('click', () => {
+                state.theme = state.theme === 'dark' ? 'light' : 'dark';
+                applyTheme();
+                saveStorage();
+            });
+
+            el.btnToggleThink.addEventListener('click', () => {
+                state.thinkEnabled = !state.thinkEnabled;
+                updateThinkButton();
+                saveStorage();
+            });
+
+            el.btnModeNormal.addEventListener('click', () => {
+                state.chatMode = 'normal';
+                updateModeUI();
+                saveStorage();
+            });
+
+            el.btnModeRag.addEventListener('click', () => {
+                state.chatMode = 'rag';
+                updateModeUI();
+                saveStorage();
+            });
+
+            el.btnToggleSettings.addEventListener('click', () => {
+                el.settingsPanel.classList.toggle('hidden');
+            });
+
+            el.modelSelector.addEventListener('change', e => {
+                state.selectedModel = e.target.value;
+                saveStorage();
+            });
+
+            el.personaSelector.addEventListener('change', e => {
+                state.activePersona = e.target.value;
+                if (state.activePersona === 'custom') {
+                    el.settingsPanel.classList.remove('hidden');
+                    el.customSystemPrompt.focus();
+                }
+                saveStorage();
+            });
+
+            el.tempSlider.addEventListener('input', e => {
+                state.temperature = parseFloat(e.target.value);
+                el.tempValue.textContent = state.temperature;
+                el.headerTempBadge.textContent = `T:${state.temperature}`;
+                saveStorage();
+            });
+
+            el.ctxSelector.addEventListener('change', e => {
+                state.numCtx = parseInt(e.target.value, 10);
+                saveStorage();
+            });
+
+            el.customSystemPrompt.addEventListener('input', e => {
+                state.customSystemPrompt = e.target.value;
+                saveStorage();
+            });
+
+            el.ragCleanToggle.addEventListener('change', e => {
+                state.ragClean = e.target.checked;
+                saveStorage();
+            });
+            el.ragDropRefsToggle.addEventListener('change', e => {
+                state.ragDropRefs = e.target.checked;
+                saveStorage();
+            });
+            el.ragRerankToggle.addEventListener('change', e => {
+                state.ragRerank = e.target.checked;
+                saveStorage();
+            });
+            el.ragChunkSizeInput.addEventListener('change', e => {
+                const v = Math.max(64, Math.min(480, parseInt(e.target.value, 10) || 256));
+                state.ragChunkSize = v;
+                e.target.value = v;
+                saveStorage();
+            });
+            el.ragTopKInput.addEventListener('change', e => {
+                const v = Math.max(1, Math.min(20, parseInt(e.target.value, 10) || 8));
+                state.ragTopK = v;
+                e.target.value = v;
+                saveStorage();
+            });
+
+            el.chatSearchInput.addEventListener('input', e => {
+                state.searchQuery = e.target.value;
+                renderChatList();
+            });
+
+            el.btnRetryConnection.addEventListener('click', checkOllama);
+            el.btnStartOllama.addEventListener('click', startOllamaFromUI);
+
+            el.btnAttachFile.addEventListener('click', () => el.fileInput.click());
+            el.fileInput.addEventListener('change', e => {
+                if (e.target.files.length) handleFiles(e.target.files);
+                e.target.value = '';
+            });
+
+            el.chatForm.addEventListener('dragover', e => {
+                e.preventDefault();
+                el.chatForm.classList.add('border-sky-500');
+            });
+            el.chatForm.addEventListener('dragleave', () => {
+                el.chatForm.classList.remove('border-sky-500');
+            });
+            el.chatForm.addEventListener('drop', e => {
+                e.preventDefault();
+                el.chatForm.classList.remove('border-sky-500');
+                if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+            });
+
+            document.querySelectorAll('.starter-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const prompt = card.getAttribute('data-prompt') || '';
+                    if (prompt.endsWith('\n\n')) {
+                        el.promptInput.value = prompt;
+                        adjustTextarea();
+                        el.promptInput.focus();
+                    } else {
+                        sendMessage(prompt);
+                    }
+                });
+            });
+
+            el.sidebarToggleOpen.addEventListener('click', openSidebarMobile);
+            el.sidebarToggleClose.addEventListener('click', closeSidebarMobile);
+            el.sidebarBackdrop.addEventListener('click', closeSidebarMobile);
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
+
+

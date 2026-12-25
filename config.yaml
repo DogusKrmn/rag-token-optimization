@@ -1,0 +1,51 @@
+# --- Veri ---
+seed: 42                  # Rastgele seçimi sabitler, her seferinde aynı 500 soru gelir
+n_questions: 500
+dataset: squad_validation
+
+# --- Arama modelleri ---
+embedding_model: intfloat/multilingual-e5-small   # Metni sayı dizisine (vektör) çevirir
+embedding_query_prefix: "query: "                 # e5 modeli soruların başına bunu ister
+embedding_passage_prefix: "passage: "             # e5 modeli doküman parçalarının başına bunu ister
+reranker_model: BAAI/bge-reranker-v2-m3           # Bulunan parçaları soruya göre yeniden sıralar
+
+# --- Cevap üreten model ---
+llm_backend: ollama
+llm_model: qwen3:8b
+think: false              # Düşünme modunu kapatır (token ve süre şişmesin)
+temperature: 0            # Aynı soruya hep aynı cevap, deney tekrarlanabilir olur
+num_ctx: 4096             # Modelin aynı anda görebileceği maksimum token (8 GB GPU için güvenli)
+num_predict: 64           # Cevap en fazla 64 token olabilir
+
+# --- Maliyet ---
+# Yerel modelde gerçek fatura yok. Benzer boyutta bir API modelinin
+# 1 milyon token fiyatını araştırıp yaz (çıktı genelde girdiden pahalıdır)
+price_input_per_1m: 0.0
+price_output_per_1m: 0.0
+cost_note: "Yerel model; maliyet varsayimsal API fiyatiyla hesaplanir"
+
+# --- Token sayımı ---
+token_counting: qwen_tokenizer
+count_tokenizer: Qwen/Qwen3-8B
+
+# --- Promptlar (bir kez yaz, deney boyunca değiştirme) ---
+prompts:
+  short: |
+    Answer the question using only the given context. Reply with the shortest possible answer: a word, number, name or short phrase. Do not write full sentences. Do not explain. If the answer is not in the context, reply 'unknown'.
+
+    Example:
+    Question: Who wrote Hamlet?
+    Answer: William Shakespeare
+  verbose: |
+    Sadece verilen bağlama dayanarak soruyu cevapla. Cevabı mümkün olan en kısa biçimde ver, açıklama ekleme. Cevap bağlamda yoksa 'bilmiyorum' de.
+active_prompt: short      # Hangi prompt kullanılacak
+
+# --- Hat ayarları (Faz 1-3'te deneylerle değişecek) ---
+chunk_size: 512           # Doküman parçalarının boyutu (token)
+top_k: 5                  # Modele kaç parça gösterilecek
+rerank: false             # Reranker kullanılsın mı
+compression: none         # İleride prompt sıkıştırma eklemek istersen
+
+# --- Değerlendirme ---
+answer_normalization: [lowercase, strip_punct, strip_articles, strip_whitespace]
+result_columns: [config_id, model, input_tokens, output_tokens, latency, thinking_chars, EM, F1, contains_match, recall_at_k, cost]

@@ -1,0 +1,34 @@
+# Deney listesi. Her deney: id, mode (full_context | rag), prompt, ve rag için chunk_size/top_k/rerank.
+# İsteğe bağlı: num_predict (çıktı sınırı), stop (durdurma dizisi).
+experiments:
+  # --- Faz 1: baseline'lar ---
+  - {id: full_context_short, mode: full_context, prompt: short}
+  - {id: full_context_verbose, mode: full_context, prompt: verbose}
+
+  # --- Faz 2: chunk boyutu x top-k (embedding aramasi) ---
+  - {id: rag_c128_k1_dense, mode: rag, chunk_size: 128, top_k: 1, rerank: false, prompt: short}
+  - {id: rag_c128_k3_dense, mode: rag, chunk_size: 128, top_k: 3, rerank: false, prompt: short}
+  - {id: rag_c128_k5_dense, mode: rag, chunk_size: 128, top_k: 5, rerank: false, prompt: short}
+  - {id: rag_c256_k1_dense, mode: rag, chunk_size: 256, top_k: 1, rerank: false, prompt: short}
+  - {id: rag_c256_k3_dense, mode: rag, chunk_size: 256, top_k: 3, rerank: false, prompt: short}
+  - {id: rag_c256_k5_dense, mode: rag, chunk_size: 256, top_k: 5, rerank: false, prompt: short}
+  - {id: rag_c512_k1_dense, mode: rag, chunk_size: 512, top_k: 1, rerank: false, prompt: short}
+  - {id: rag_c512_k3_dense, mode: rag, chunk_size: 512, top_k: 3, rerank: false, prompt: short}
+  - {id: rag_c512_k5_dense, mode: rag, chunk_size: 512, top_k: 5, rerank: false, prompt: short}
+
+  # --- Faz 3: reranker ---
+  - {id: rag_c128_k1_rr, mode: rag, chunk_size: 128, top_k: 1, rerank: true, prompt: short}
+  - {id: rag_c128_k3_rr, mode: rag, chunk_size: 128, top_k: 3, rerank: true, prompt: short}
+  - {id: rag_c128_k5_rr, mode: rag, chunk_size: 128, top_k: 5, rerank: true, prompt: short}
+  - {id: rag_c256_k1_rr, mode: rag, chunk_size: 256, top_k: 1, rerank: true, prompt: short}
+  - {id: rag_c256_k3_rr, mode: rag, chunk_size: 256, top_k: 3, rerank: true, prompt: short}
+  - {id: rag_c256_k5_rr, mode: rag, chunk_size: 256, top_k: 5, rerank: true, prompt: short}
+  - {id: rag_c512_k1_rr, mode: rag, chunk_size: 512, top_k: 1, rerank: true, prompt: short}
+  - {id: rag_c512_k3_rr, mode: rag, chunk_size: 512, top_k: 3, rerank: true, prompt: short}
+  - {id: rag_c512_k5_rr, mode: rag, chunk_size: 512, top_k: 5, rerank: true, prompt: short}
+
+  # --- Faz 4: cikti optimizasyonu (en iyi RAG ayarini buraya yaz; simdilik c256/k3/rerank) ---
+  - {id: out_verbose, mode: rag, chunk_size: 256, top_k: 3, rerank: true, prompt: verbose, num_predict: 256}
+  - {id: out_short, mode: rag, chunk_size: 256, top_k: 3, rerank: true, prompt: short, num_predict: 256}
+  - {id: out_short_cap, mode: rag, chunk_size: 256, top_k: 3, rerank: true, prompt: short, num_predict: 32}
+  - {id: out_short_stop, mode: rag, chunk_size: 256, top_k: 3, rerank: true, prompt: short, num_predict: 32, stop: ["\n"]}
